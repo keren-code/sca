@@ -1,393 +1,186 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Scanner QR — Rango de números (Broumin)</title>
-  <!-- Librerías: html5-qrcode + jsPDF -->
-  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scanner de QR con Rango</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    :root{
-      --bg:#0b0f14;
-      --panel:#071021;
-      --neon-cyan:#00f0ff;
-      --neon-pink:#ff00d0;
-      --glass: rgba(255,255,255,0.03);
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f0f0f;
+      color: #0ff;
+      text-align: center;
+      padding: 20px;
     }
-    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
-    body{margin:0;background:linear-gradient(180deg,#02040a 0%, #071021 100%);color:#e6f7ff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
-    .card{width:100%;max-width:1100px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.04)}
-    header{display:flex;gap:12px;align-items:center}
-    .logo{width:64px;height:64px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));box-shadow:0 6px 20px rgba(0,240,255,0.12);}
-    .logo img{width:56px;height:56px;object-fit:contain}
-    h1{margin:0;font-size:20px}
-    p.lead{margin:0;color:rgba(230,247,255,0.75)}
-    .grid{display:grid;grid-template-columns:420px 1fr;gap:16px;margin-top:14px}
-    .panel{background:var(--panel);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
-    .controls{display:flex;flex-direction:column;gap:8px}
-    label{font-size:13px;color:rgba(230,247,255,0.8)}
-    input[type=number],input[type=text],select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
-    .row{display:flex;gap:8px}
-    button{cursor:pointer;padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-pink));color:#001; font-weight:700}
-    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--neon-cyan);font-weight:600}
-    .status{margin-top:8px;padding:10px;border-radius:8px;background:linear-gradient(90deg, rgba(0,240,255,0.04), rgba(255,0,208,0.02));font-size:14px}
-    .neon{color:var(--neon-cyan);text-shadow:0 0 10px rgba(0,240,255,0.12)}
-    table{width:100%;border-collapse:collapse;margin-top:10px}
-    th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);text-align:left;font-size:13px}
-    .tag-dup{color:#ff9090;font-weight:700}
-    .tag-unique{color:#90ffc8;font-weight:700}
-    .counters{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-    .counter{flex:1;min-width:120px;padding:10px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.02);text-align:center}
-    footer{margin-top:12px;text-align:right}
-    @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+    h1 {
+      color: #0f0;
+      text-shadow: 0 0 10px #0f0;
+    }
+    input, button {
+      margin: 5px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background: #111;
+      color: #0ff;
+      cursor: pointer;
+      box-shadow: 0 0 10px #0ff;
+    }
+    button:hover {
+      background: #0ff;
+      color: #111;
+    }
+    #reader {
+      width: 300px;
+      height: 300px;
+      margin: 20px auto;
+      border: 2px solid #0ff;
+      border-radius: 12px;
+      box-shadow: 0 0 15px #0ff;
+    }
+    .stats {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+    .alerta {
+      margin-top: 10px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .ok { color: #0f0; }
+    .dup { color: #ff0; }
+    .out { color: #f00; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <header>
-      <div class="logo"><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 24 24'><rect width='24' height='24' rx='4' fill='%2300f0ff'/><circle cx='12' cy='12' r='6' fill='white' opacity='0.08'/></svg>" alt="logo"></div>
-      <div>
-        <h1 class="neon">Scanner QR — Rango de números</h1>
-        <p class="lead">Escanea códigos QR que contengan números. Define un rango (desde/hasta) y el scanner aceptará solo números en ese rango. Registra dobles, únicos y exporta historial a PDF.</p>
-      </div>
-    </header>
+  <h1>Scanner de QR con Rango</h1>
 
-    <div class="grid">
-      <div class="panel">
-        <div class="controls">
-          <label>Rango de números a aceptar</label>
-          <div class="row">
-            <input id="rangeStart" type="number" placeholder="Desde (ej. 1000)" />
-            <input id="rangeEnd" type="number" placeholder="Hasta (ej. 2000)" />
-          </div>
-
-          <label>Formato de QR esperado</label>
-          <input id="formatHint" type="text" placeholder="Solo número (ej. 1234) o prefix:1234" />
-
-          <label>Seleccionar cámara</label>
-          <select id="cameraList"></select>
-
-          <div class="row">
-            <button id="startBtn">Iniciar cámara</button>
-            <button id="stopBtn" class="ghost">Detener</button>
-            <button id="restartBtn" class="ghost">Reiniciar</button>
-          </div>
-
-          <div class="status" id="scanStatus">Estado: detenido</div>
-
-          <div class="counters">
-            <div class="counter">Total escaneos<br><strong id="totalCount">0</strong></div>
-            <div class="counter">Únicos<br><strong id="uniqueCount">0</strong></div>
-            <div class="counter">Duplicados<br><strong id="dupCount">0</strong></div>
-          </div>
-
-          <div style="display:flex;gap:8px;margin-top:10px">
-            <button id="exportPdf">Exportar historial a PDF</button>
-            <button id="clearHistory" class="ghost">Borrar historial</button>
-          </div>
-
-          <small style="color:rgba(255,255,255,0.5);margin-top:8px;display:block">Nota: el scanner compara el contenido del QR como texto. Si tu QR incluye prefijos, usa "formatHint" para ayudar al filtro.</small>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div id="reader" style="width:100%;min-height:320px;border-radius:8px;overflow:hidden"></div>
-
-        <div style="margin-top:8px">
-          <label>Historial (lista más reciente arriba)</label>
-          <table id="historyTable"><thead><tr><th>Fecha / Hora</th><th>Contenido</th><th>Estado</th></tr></thead><tbody></tbody></table>
-        </div>
-      </div>
-    </div>
-
-    <footer>
-      <small style="color:rgba(255,255,255,0.5)">Hecho para Broumin — mantiene historial en localStorage. Puedes exportarlo a PDF.</small>
-    </footer>
+  <div>
+    <label>Desde: <input type="number" id="rangoInicio" value="1"></label>
+    <label>Hasta: <input type="number" id="rangoFin" value="100"></label>
   </div>
 
-<script>
-// --- Utilidades y estado ---
-const state = {
-  start: null,
-  end: null,
-  hint: '',
-  history: [], // {value, ts, status:'unique'|'duplicate'|'out-of-range' }
-  seenSet: new Set(),
-  html5QrScanner: null,
-  currentCameraId: null,
-}
+  <div>
+    <button onclick="startScanner()">Iniciar Escaneo</button>
+    <button onclick="stopScanner()">Detener Escaneo</button>
+    <button onclick="borrarHistorial()">Borrar Historial</button>
+    <button onclick="exportarPDF()">Exportar a PDF</button>
+  </div>
 
-const LS_KEY = 'scanner_range_history_v1'
+  <div id="reader"></div>
 
-// --- DOM ---
-const el = {
-  rangeStart: document.getElementById('rangeStart'),
-  rangeEnd: document.getElementById('rangeEnd'),
-  formatHint: document.getElementById('formatHint'),
-  cameraList: document.getElementById('cameraList'),
-  startBtn: document.getElementById('startBtn'),
-  stopBtn: document.getElementById('stopBtn'),
-  restartBtn: document.getElementById('restartBtn'),
-  scanStatus: document.getElementById('scanStatus'),
-  totalCount: document.getElementById('totalCount'),
-  uniqueCount: document.getElementById('uniqueCount'),
-  dupCount: document.getElementById('dupCount'),
-  historyTable: document.querySelector('#historyTable tbody'),
-  reader: document.getElementById('reader'),
-  exportPdf: document.getElementById('exportPdf'),
-  clearHistory: document.getElementById('clearHistory')
-}
+  <div class="stats">
+    <p>Total: <span id="total">0</span></p>
+    <p>Únicos: <span id="unicos">0</span></p>
+    <p>Duplicados: <span id="duplicados">0</span></p>
+  </div>
 
-// --- Inicializar ---
-function loadState(){
-  const raw = localStorage.getItem(LS_KEY)
-  if(raw){
-    try{ const parsed = JSON.parse(raw); state.history = parsed.history||[]; state.seenSet = new Set(parsed.history.filter(h=>h.status==='unique').map(h=>h.value)) }catch(e){console.warn(e)}
-  }
-  renderHistory()
-  updateCounters()
-}
+  <div id="alerta" class="alerta"></div>
 
-function saveState(){
-  localStorage.setItem(LS_KEY, JSON.stringify({history: state.history}))
-}
+  <script>
+    let html5QrCode;
+    let scanning = false;
+    let historial = JSON.parse(localStorage.getItem("historialQR")) || [];
+    let setUnicos = new Set(historial.map(e => e.codigo));
+    actualizarContadores();
 
-function updateCounters(){
-  el.totalCount.textContent = state.history.length
-  const uniques = state.history.filter(h=>h.status==='unique').length
-  const dups = state.history.filter(h=>h.status==='duplicate').length
-  el.uniqueCount.textContent = uniques
-  el.dupCount.textContent = dups
-}
-
-function renderHistory(){
-  el.historyTable.innerHTML = ''
-  const rows = [...state.history].reverse()
-  for(const r of rows){
-    const tr = document.createElement('tr')
-    const tdTime = document.createElement('td')
-    tdTime.textContent = new Date(r.ts).toLocaleString()
-    const tdValue = document.createElement('td')
-    tdValue.textContent = r.value
-    const tdStatus = document.createElement('td')
-    tdStatus.textContent = r.status
-    if(r.status==='duplicate') tdStatus.className='tag-dup'
-    if(r.status==='unique') tdStatus.className='tag-unique'
-    tr.appendChild(tdTime); tr.appendChild(tdValue); tr.appendChild(tdStatus)
-    el.historyTable.appendChild(tr)
-  }
-  updateCounters()
-}
-
-// --- Helpers ---
-function parseNumericFromQR(text){
-  // Si hay hint, tratar de extraer número después de hint (por ejemplo prefix:123)
-  const hint = (el.formatHint.value||'').trim()
-  if(hint){
-    if(text.startsWith(hint)){
-      const rest = text.slice(hint.length)
-      const n = rest.match(/\d+/)
-      return n? n[0] : null
-    }
-  }
-  // Si el texto es un número solo, devolverlo
-  const onlyNum = text.match(/^\d+$/)
-  if(onlyNum) return onlyNum[0]
-  // Si contiene un número, tomar el primer grupo
-  const anyNum = text.match(/\d+/)
-  return anyNum? anyNum[0] : null
-}
-
-function handleScanResult(text){
-  const numeric = parseNumericFromQR(text)
-  const ts = Date.now()
-  let status = 'out-of-range'
-  if(numeric!==null){
-    const value = numeric
-    const start = parseInt(el.rangeStart.value||'')
-    const end = parseInt(el.rangeEnd.value||'')
-    if(!Number.isFinite(start) || !Number.isFinite(end)){
-      status = 'no-range'
-    } else if(value*1 >= start && value*1 <= end){
-      // en rango
-      if(state.seenSet.has(value)){
-        status = 'duplicate'
-        vibrateAndAlert('Código duplicado: '+value)
-      } else {
-        status = 'unique'
-        state.seenSet.add(value)
-        vibrateAndAlert('Escaneo único: '+value, false)
+    async function startScanner() {
+      if (scanning) return;
+      scanning = true;
+      try {
+        html5QrCode = new Html5Qrcode("reader");
+        const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          config,
+          qrCodeSuccessCallback
+        );
+      } catch (err) {
+        console.error("Error al iniciar cámara:", err);
+        alert("No se pudo acceder a la cámara. Revisa permisos y HTTPS.");
+        scanning = false;
       }
-    } else {
-      status = 'out-of-range'
     }
-    const entry = {value, rawText: text, ts, status}
-    state.history.push(entry)
-    saveState()
-    renderHistory()
-    // Tras un escaneo, cerramos la cámara automáticamente
-    stopScanner()
-    el.scanStatus.textContent = `Último: ${value} → ${status}`
-  } else {
-    // no se extrajo número
-    const entry = {value: text, rawText: text, ts, status:'invalid'}
-    state.history.push(entry)
-    saveState(); renderHistory()
-    el.scanStatus.textContent = `Contenido no válido: ${text}`
-  }
-}
 
-function vibrateAndAlert(message, isDuplicate=true){
-  // mensaje visual y vibración (si disponible)
-  if(isDuplicate){
-    el.scanStatus.style.background = 'linear-gradient(90deg, rgba(255,0,0,0.06), rgba(255,0,0,0.02))'
-  } else {
-    el.scanStatus.style.background = 'linear-gradient(90deg, rgba(0,255,150,0.04), rgba(0,240,255,0.02))'
-  }
-  el.scanStatus.textContent = message
-  if(navigator.vibrate) navigator.vibrate([50,30,50])
-  // restaurar fondo después
-  setTimeout(()=>{ el.scanStatus.style.background = '' }, 1200)
-}
-
-// --- Scanner control ---
-async function listCameras(){
-  try{
-    const devices = await Html5Qrcode.getCameras()
-    el.cameraList.innerHTML = ''
-    for(const d of devices){
-      const opt = document.createElement('option')
-      opt.value = d.id; opt.textContent = d.label||d.id
-      el.cameraList.appendChild(opt)
+    function stopScanner() {
+      if (html5QrCode && scanning) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+          scanning = false;
+        });
+      }
     }
-    if(devices.length) el.cameraList.value = devices[0].id
-  } catch(e){
-    console.warn('No se pudieron listar cámaras', e)
-    const opt = document.createElement('option')
-    opt.value = 'default'
-    opt.textContent = 'Camara por defecto'
-    el.cameraList.appendChild(opt)
-  }
-}
 
-function startScanner(){
-  const cameraId = el.cameraList.value || null
-  if(state.html5QrScanner){ stopScanner() }
-  state.html5QrScanner = new Html5Qrcode(/* element id */ "reader")
-  const config = { fps: 10, qrbox: {width: 300, height:300}, experimentalFeatures: {useBarCodeDetectorIfSupported: true} }
-  state.html5QrScanner.start(
-    cameraId,
-    config,
-    (decodedText, decodedResult) => {
-      // callback success
-      handleScanResult(decodedText)
-    },
-    (errorMessage) => {
-      // optional: console.log('scan error', errorMessage)
+    function qrCodeSuccessCallback(decodedText, decodedResult) {
+      stopScanner();
+      registrarEscaneo(decodedText);
+      if (navigator.vibrate) navigator.vibrate(200);
     }
-  ).then(()=>{
-    el.scanStatus.textContent = 'Escaneando...'
-  }).catch(err=>{
-    el.scanStatus.textContent = 'Error al iniciar la cámara: '+err
-    console.error(err)
-  })
-}
 
-function stopScanner(){
-  if(state.html5QrScanner){
-    state.html5QrScanner.stop().then(()=>{
-      state.html5QrScanner.clear(); state.html5QrScanner = null
-      el.scanStatus.textContent = 'Detenido'
-    }).catch(e=>{
-      // for some browsers stopping may fail, try clear
-      try{ state.html5QrScanner.clear(); }catch(_){}
-      state.html5QrScanner = null
-      el.scanStatus.textContent = 'Detenido'
-    })
-  } else {
-    el.scanStatus.textContent = 'Detenido'
-  }
-}
+    function registrarEscaneo(codigo) {
+      const inicio = parseInt(document.getElementById("rangoInicio").value);
+      const fin = parseInt(document.getElementById("rangoFin").value);
+      const alerta = document.getElementById("alerta");
 
-function restartScanner(){ stopScanner(); setTimeout(()=>startScanner(), 300) }
+      let estado = "";
+      if (isNaN(codigo)) {
+        alerta.textContent = "Código inválido: " + codigo;
+        alerta.className = "alerta out";
+        return;
+      }
 
-// --- Export a PDF ---
-async function exportToPdf(){
-  const { jsPDF } = window.jspdf
-  const doc = new jsPDF({orientation:'portrait', unit:'pt', format:'a4'})
-  const margin = 40
-  const lineHeight = 14
-  let y = 40
-  doc.setFontSize(14)
-  doc.text('Historial de escaneos - Scanner Rango', margin, y)
-  y += 20
-  doc.setFontSize(10)
+      const num = parseInt(codigo);
 
-  const rows = [...state.history]
-  if(rows.length===0){ doc.text('Sin datos', margin, y); doc.save('historial_scanner.pdf'); return }
+      if (num < inicio || num > fin) {
+        alerta.textContent = "Fuera de rango: " + codigo;
+        alerta.className = "alerta out";
+      } else if (setUnicos.has(codigo)) {
+        alerta.textContent = "Duplicado: " + codigo;
+        alerta.className = "alerta dup";
+        historial.push({ codigo, estado: "duplicado", fecha: new Date().toLocaleString() });
+      } else {
+        alerta.textContent = "Registrado: " + codigo;
+        alerta.className = "alerta ok";
+        setUnicos.add(codigo);
+        historial.push({ codigo, estado: "único", fecha: new Date().toLocaleString() });
+      }
 
-  doc.setFontSize(9)
-  doc.text(`Generado: ${new Date().toLocaleString()}`, margin, y)
-  y += 18
-  doc.setFontSize(10)
+      localStorage.setItem("historialQR", JSON.stringify(historial));
+      actualizarContadores();
+    }
 
-  // cabecera
-  doc.text('Fecha / Hora', margin, y)
-  doc.text('Contenido', margin+150, y)
-  doc.text('Estado', margin+380, y)
-  y += lineHeight
+    function actualizarContadores() {
+      document.getElementById("total").textContent = historial.length;
+      document.getElementById("unicos").textContent = [...setUnicos].length;
+      document.getElementById("duplicados").textContent = historial.filter(e => e.estado === "duplicado").length;
+    }
 
-  for(const r of rows){
-    const time = new Date(r.ts).toLocaleString()
-    const content = String(r.value).slice(0,40)
-    const status = r.status
-    if(y > 750){ doc.addPage(); y = 40 }
-    doc.setFontSize(9)
-    doc.text(time, margin, y)
-    doc.text(content, margin+150, y)
-    doc.text(status, margin+380, y)
-    y += lineHeight
-  }
-  doc.save('historial_scanner.pdf')
-}
+    function borrarHistorial() {
+      if (confirm("¿Seguro que deseas borrar el historial?")) {
+        historial = [];
+        setUnicos.clear();
+        localStorage.removeItem("historialQR");
+        actualizarContadores();
+        document.getElementById("alerta").textContent = "";
+      }
+    }
 
-// --- Eventos UI ---
-el.startBtn.addEventListener('click', async ()=>{
-  state.start = el.rangeStart.value?
-    parseInt(el.rangeStart.value):null
-  state.end = el.rangeEnd.value?
-    parseInt(el.rangeEnd.value):null
-  if(!state.start || !state.end || state.start>state.end){
-    alert('Define un rango válido: Desde (<=) Hasta')
-    return
-  }
-  el.scanStatus.textContent = 'Iniciando cámara...'
-  startScanner()
-})
-el.stopBtn.addEventListener('click', ()=> stopScanner())
-el.restartBtn.addEventListener('click', ()=> restartScanner())
-el.exportPdf.addEventListener('click', ()=> exportToPdf())
-el.clearHistory.addEventListener('click', ()=>{
-  if(confirm('Borrar historial local (no se puede recuperar)?')){
-    state.history = []; state.seenSet = new Set(); saveState(); renderHistory();
-  }
-})
-
-// al seleccionar cámara manualmente
-el.cameraList.addEventListener('change', ()=>{
-  if(state.html5QrScanner) restartScanner()
-})
-
-// al cargar
-window.addEventListener('load', ()=>{
-  loadState(); listCameras();
-})
-
-// limpiar al salir
-window.addEventListener('beforeunload', ()=>{
-  try{ saveState() }catch(e){}
-})
-</script>
+    function exportarPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text("Historial de Escaneos", 10, 10);
+      let y = 20;
+      historial.forEach((e, i) => {
+        doc.text(`${i + 1}. ${e.codigo} - ${e.estado} - ${e.fecha}`, 10, y);
+        y += 10;
+      });
+      doc.save("historial_qr.pdf");
+    }
+  </script>
 </body>
 </html>
